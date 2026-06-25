@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Моя вселенная</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: #000;
+    font-family: 'Georgia', serif;
+    overflow-x: hidden;
+    color: #fff;
+  }
+
+  #canvas-bg {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    z-index: 0;
+    pointer-events: none;
+  }
+
+  #hero {
+    position: relative;
+    z-index: 1;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+
+  #earth-container {
+    position: relative;
+    width: 220px;
+    height: 220px;
+    margin-bottom: 40px;
+  }
+
+  #earth-canvas {
+    border-radius: 50%;
+    box-shadow:
+      0 0 60px rgba(60, 120, 255, 0.35),
+      0 0 120px rgba(30, 80, 200, 0.18),
+      inset 0 0 30px rgba(0,0,0,0.4);
+  }
+
+  #atmosphere-ring {
+    position: absolute;
+    top: -8px; left: -8px;
+    width: 236px; height: 236px;
+    border-radius: 50%;
+    border: 2px solid rgba(100, 180, 255, 0.15);
+    box-shadow: 0 0 20px rgba(100, 180, 255, 0.1);
+    pointer-events: none;
+  }
+
+  #moon-orbit {
+    position: absolute;
+    top: 50%; left: 50%;
+    width: 300px; height: 300px;
+    margin-left: -150px;
+    margin-top: -150px;
+    border-radius: 50%;
+    border: 1px solid rgba(255,255,255,0.08);
+    animation: moonOrbit 10s linear infinite;
+    pointer-events: none;
+  }
+
+  #moon-dot {
+    position: absolute;
+    top: -6px; left: 50%;
+    margin-left: -6px;
+    width: 12px; height: 12px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #e8e8e8, #aaa 60%, #888);
+    box-shadow: 0 0 8px rgba(200,200,200,0.4);
+  }
+
+  @keyframes moonOrbit {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+  }
+
+  #hero-title {
+    font-size: 13px;
+    letter-spacing: 5px;
+    text-transform: uppercase;
+    color: rgba(200, 220, 255, 0.55);
+    margin-bottom: 16px;
+  }
+
+  #hero-subtitle {
+    font-size: 26px;
+    font-style: italic;
+    color: rgba(255,255,255,0.92);
+    text-shadow: 0 0 30px rgba(100, 160, 255, 0.4);
+    text-align: center;
+    padding: 0 24px;
+    line-height: 1.5;
+  }
+
+  #scroll-hint {
+    position: absolute;
+    bottom: 36px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    color: rgba(255,255,255,0.3);
+    font-size: 11px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    animation: fadePulse 2.5s ease-in-out infinite;
+  }
+
+  .scroll-line {
+    width: 1px;
+    height: 44px;
+    background: linear-gradient(to bottom, transparent, rgba(255,255,255,0.3));
+  }
+
+  @keyframes fadePulse {
+    0%, 100% { opacity: 0.3; }
+    50% { opacity: 0.8; }
+  }
+
+  .compliment-section {
+    position: relative;
+    z-index: 1;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 80px 24px;
+  }
+
+  .compliment-card {
+    max-width: 580px;
+    text-align: center;
+    opacity: 0;
+    transform: translateY(50px);
+    transition: opacity 1s ease, transform 1s ease;
+  }
+
+  .compliment-card.visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  .c-icon {
+    font-size: 52px;
+    margin-bottom: 28px;
+    display: block;
+    filter: drop-shadow(0 0 12px rgba(255,255,255,0.3));
+  }
+
+  .c-text {
+    font-size: 22px;
+    font-style: italic;
+    line-height: 1.7;
+    color: rgba(255, 255, 255, 0.93);
+    text-shadow: 0 0 20px rgba(150, 180, 255, 0.25);
+  }
+
+  .c-divider {
+    width: 50px;
+    height: 1px;
+    background: linear-gradient(to right, transparent, rgba(200,200,255,0.4), transparent);
+    margin: 22px auto;
+  }
+
+  #finale {
+    position: relative;
+    z-index: 1;
+    min-height: 70vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 60px 24px;
+    text-align: center;
+  }
+
+  #finale-text {
+    font-size: 28px;
+    font-style: italic;
+    color: rgba(255, 255, 255, 0.95);
+    text-shadow: 0 0 40px rgba(255, 140, 180, 0.5);
+    max-width: 520px;
+    line-height: 1.6;
+    opacity: 0;
+    transform: scale(0.92);
+    transition: opacity 1.4s ease, transform 1.4s ease;
+  }
+
+  #finale-text.visible {
+    opacity: 1;
+    transform: scale(1);
+  }
+
+  #heart-beat {
+    font-size: 44px;
+    margin-top: 36px;
+    animation: heartPulse 1.5s ease-in-out infinite;
+    display: none;
+    color: #ff6090;
+    filter: drop-shadow(0 0 12px rgba(255,100,150,0.6));
+  }
+
+  #heart-beat.visible { display: block; }
+
+  @keyframes heartPulse {
+    0%, 100% { transform: scale(1); }
+    15% { transform: scale(1.22); }
+    30% { transform: scale(1); }
+    45% { transform: scale(1.16); }
+    60% { transform: scale(1); }
+  }
+</style>
+</head>
+<body>
+
+<canvas id="canvas-bg"></canvas>
+
+<section id="hero">
+  <p id="hero-title">Моя вселенная</p>
+  <div id="earth-container">
+    <div id="atmosphere-ring"></div>
+    <div id="moon-orbit"><div id="moon-dot"></div></div>
+    <canvas id="earth-canvas" width="220" height="220"></canvas>
+  </div>
+  <p id="hero-subtitle">Ты — моя любимая планета<br>в этой бесконечной вселенной</p>
+  <div id="scroll-hint">
+    <div class="scroll-line"></div>
+    <span>листай</span>
+  </div>
+</section>
+
+<!-- COMPLIMENTS -->
+<section class="compliment-section"><div class="compliment-card" data-reveal>
+  <span class="c-icon">✨</span>
+  <p class="c-text">«Ты сияешь ярче любой звезды на ночном небе»</p>
+  <div class="c-divider"></div>
+</div></section>
+
+<section class="compliment-section"><div class="compliment-card" data-reveal>
+  <span class="c-icon">🌌</span>
+  <p class="c-text">«Ты притягиваешь меня сильнее, чем любая чёрная дыра во вселенной»</p>
+  <div class="c-divider"></div>
+</div></section>
+
+<section class="compliment-section"><div class="compliment-card" data-reveal>
+  <span class="c-icon">🌠</span>
+  <p class="c-text">«Твоя улыбка — как северное сияние: редкая, невероятная и невозможно красивая»</p>
+  <div class="c-divider"></div>
+</div></section>
+
+<section class="compliment-section"><div class="compliment-card" data-reveal>
+  <span class="c-icon">🪐</span>
+  <p class="c-text">«Если бы я мог назвать планету в твою честь, вся солнечная система знала бы твоё имя»</p>
+  <div class="c-divider"></div>
+</div></section>
+
+<section class="compliment-section"><div class="compliment-card" data-reveal>
+  <span class="c-icon">🌙</span>
+  <p class="c-text">«Ты — мой маяк во тьме космоса, мой компас в бесконечном пространстве»</p>
+  <div class="c-divider"></div>
+</div></section>
+
+<section class="compliment-section"><div class="compliment-card" data-reveal>
+  <span class="c-icon">☄️</span>
+  <p class="c-text">«Ты ворвалась в мою жизнь как метеор — ярко, неожиданно и навсегда изменила мой мир»</p>
+  <div class="c-divider"></div>
+</div></section>
+
+<section class="compliment-section"><div class="compliment-card" data-reveal>
+  <span class="c-icon">🔭</span>
+  <p class="c-text">«Все телескопы мира не смогут измерить, насколько ты прекрасна»</p>
+  <div class="c-divider"></div>
+</div></section>
+
+<section class="compliment-section"><div class="compliment-card" data-reveal>
+  <span class="c-icon">💫</span>
+  <p class="c-text">«Астрономы тратят жизни, изучая звёзды. Я трачу свою — восхищаясь тобой»</p>
+  <div class="c-divider"></div>
+</div></section>
+
+<section class="compliment-section"><div class="compliment-card" data-reveal>
+  <span class="c-icon">🌟</span>
+  <p class="c-text">«Даже если вселенная расширяется бесконечно — моя любовь к тебе расширяется быстрее»</p>
+  <div class="c-divider"></div>
+</div></section>
+
+<section class="compliment-section"><div class="compliment-card" data-reveal>
+  <span class="c-icon">🛸</span>
+  <p class="c-text">«Я облетел бы все галактики только ради одного твоего взгляда»</p>
+  <div class="c-divider"></div>
+</div></section>
+
+<section class="compliment-section"><div class="compliment-card" data-reveal>
+  <span class="c-icon">🌌</span>
+  <p class="c-text">«В параллельных вселенных я всегда выбираю тебя — в каждой из них»</p>
+  <div class="c-divider"></div>
+</div></section>
+
+<section class="compliment-section"><div class="compliment-card" data-reveal>
+  <span class="c-icon">⭐</span>
+  <p class="c-text">«Когда ты рядом, даже самая тёмная ночь становится светлее, чем Млечный путь»</p>
+  <div class="c-divider"></div>
+</div></section>
+
+<section class="compliment-section"><div class="compliment-card" data-reveal>
+  <span class="c-icon">🌍</span>
+  <p class="c-text">«Ты делаешь эту планету лучшим местом во всей вселенной просто своим существованием»</p>
+  <div class="c-divider"></div>
+</div></section>
+
+<section class="compliment-section"><div class="compliment-card" data-reveal>
+  <span class="c-icon">🌸</span>
+  <p class="c-text">«Твой смех — самая красивая звуковая волна, что когда-либо путешествовала через пространство»</p>
+  <div class="c-divider"></div>
+</div></section>
+
+<section class="compliment-section"><div class="compliment-card" data-reveal>
+  <span class="c-icon">🚀</span>
+  <p class="c-text">«С тобой я готов лететь к самым далёким звёздам — и обратно, лишь бы быть рядом»</p>
+  <div class="c-divider"></div>
+</div></section>
+
+<section class="compliment-section"><div class="compliment-card" data-reveal>
+  <span class="c-icon">💎</span>
+  <p class="c-text">«Ты редкость вселенского масштаба — как алмазная планета в системе пульсара»</p>
+  <div class="c-divider"></div>
+</div></section>
+
+<section id="finale">
+  <p id="finale-text" data-finale>«Среди миллиардов звёзд и бесчисленных галактик — я выбираю тебя. Снова и снова. Всегда.»</p>
+  <div id="heart-beat">♥</div>
+</section>
+
+<script>
+// ── STARFIELD ──
+(function() {
+  const canvas = document.getElementById('canvas-bg');
+  const ctx = canvas.getContext('2d');
+  let W, H, stars = [], shooters = [], frame = 0;
+
+  function resize() {
+    W = canvas.width = window.innerWidth;
+    H = canvas.height = window.innerHeight;
+    stars = Array.from({length: 320}, () => ({
+      x: Math.random() * W,
+      y: Math.random() * H,
+      r: Math.random() * 1.3 + 0.2,
+      base: Math.random() * 0.6 + 0.25,
+      sp: Math.random() * 0.018 + 0.004,
+      ph: Math.random() * Math.PI * 2,
+      warm: Math.random() < 0.15
+    }));
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, W, H);
+    // bg
+    const g = ctx.createRadialGradient(W/2, H*0.3, 0, W/2, H*0.5, W);
+    g.addColorStop(0, '#080818'); g.addColorStop(1, '#000008');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    // nebula
+    [[W*.2,H*.15,W*.4,'rgba(70,30,110,0.07)'],[W*.78,H*.65,W*.38,'rgba(20,60,130,0.07)'],[W*.5,H*.5,W*.3,'rgba(90,20,60,0.04)']].forEach(([cx,cy,r,c]) => {
+      const n = ctx.createRadialGradient(cx,cy,0,cx,cy,r);
+      n.addColorStop(0,c); n.addColorStop(1,'transparent');
+      ctx.fillStyle=n; ctx.fillRect(0,0,W,H);
+    });
+    // stars
+    frame++;
+    stars.forEach(s => {
+      const tw = Math.sin(frame*s.sp+s.ph)*0.28+0.72;
+      ctx.beginPath(); ctx.arc(s.x,s.y,s.r,0,Math.PI*2);
+      ctx.fillStyle = s.warm ? `rgba(255,230,200,${s.base*tw})` : `rgba(220,230,255,${s.base*tw})`;
+      ctx.fill();
+    });
+    // shooting stars
+    if (Math.random() < 0.005) shooters.push({x:Math.random()*W*.7,y:Math.random()*H*.35,vx:3.5+Math.random()*4,vy:1.5+Math.random()*2.5,life:1});
+    shooters = shooters.filter(s=>s.life>0);
+    shooters.forEach(s => {
+      const gg = ctx.createLinearGradient(s.x,s.y,s.x-s.vx*14,s.y-s.vy*14);
+      gg.addColorStop(0,`rgba(255,255,255,${s.life})`); gg.addColorStop(1,'transparent');
+      ctx.beginPath(); ctx.moveTo(s.x,s.y); ctx.lineTo(s.x-s.vx*14,s.y-s.vy*14);
+      ctx.strokeStyle=gg; ctx.lineWidth=1.5; ctx.stroke();
+      s.x+=s.vx; s.y+=s.vy; s.life-=0.022;
+    });
+    requestAnimationFrame(draw);
+  }
+  window.addEventListener('resize', resize);
+  resize(); draw();
+})();
+
+// ── EARTH ──
+(function() {
+  const ec = document.getElementById('earth-canvas');
+  const ctx = ec.getContext('2d');
+  const W = 220, H = 220, R = 108, cx = 110, cy = 110;
+  let angle = 0;
+
+  // Texture maps using noise + shapes
+  // We'll render a sphere by ray-marching columns
+  function drawEarth(rot) {
+    ctx.clearRect(0,0,W,H);
+
+    const imgData = ctx.createImageData(W, H);
+    const data = imgData.data;
+
+    for (let px = 0; px < W; px++) {
+      for (let py = 0; py < H; py++) {
+        const dx = px - cx, dy = py - cy;
+        const d2 = dx*dx + dy*dy;
+        if (d2 > R*R) continue;
+
+        const z = Math.sqrt(R*R - d2);
+        // sphere normal
+        const nx = dx/R, ny = dy/R, nz = z/R;
+
+        // spherical coords
+        const lat = Math.asin(ny); // -pi/2 to pi/2
+        const lon = Math.atan2(nx, nz) + rot; // -pi to pi + rotation
+
+        // normalize lon to 0..1, lat to 0..1
+        let u = (lon / (Math.PI*2) + 0.5) % 1;
+        if (u < 0) u += 1;
+        const v = (lat / Math.PI) + 0.5;
+
+        // Get surface color
+        const col = getSurfaceColor(u, v);
+
+        // Lighting: diffuse from sun (top-left)
+        const lx = -0.4, ly = -0.6, lz = 0.7;
+        const diff = Math.max(0, nx*lx + ny*ly + nz*lz);
+        const ambient = 0.18;
+        const light = ambient + diff * 0.82;
+
+        // specular on ocean
+        let spec = 0;
+        if (col[3] === 0) { // ocean
+          const rx2 = 2*nz*lx - lx, ry2 = 2*nz*ly - ly, rz2 = 2*nz*lz - lz;
+          const sp = Math.max(0, rx2*0+ry2*0+rz2*1);
+          spec = Math.pow(sp,24)*0.4;
+        }
+
+        // atmosphere haze at limb
+        const limbFactor = 1 - Math.sqrt(d2)/R;
+        const atm = Math.pow(1-limbFactor, 3) * 0.55;
+
+        const i = (py * W + px) * 4;
+        let r = col[0]*light + spec*255 + atm*120;
+        let g = col[1]*light + spec*255 + atm*160;
+        let b = col[2]*light + spec*255 + atm*255;
+        data[i]   = Math.min(255, r);
+        data[i+1] = Math.min(255, g);
+        data[i+2] = Math.min(255, b);
+        data[i+3] = 255;
+      }
+    }
+    ctx.putImageData(imgData, 0, 0);
+
+    // Atmosphere glow overlay
+    const atmGrad = ctx.createRadialGradient(cx,cy,R*0.88,cx,cy,R*1.04);
+    atmGrad.addColorStop(0,'transparent');
+    atmGrad.addColorStop(0.6,'rgba(80,160,255,0.08)');
+    atmGrad.addColorStop(1,'rgba(50,120,255,0.18)');
+    ctx.beginPath(); ctx.arc(cx,cy,R*1.04,0,Math.PI*2);
+    ctx.fillStyle=atmGrad; ctx.fill();
+
+    // Highlight
+    const hl = ctx.createRadialGradient(cx-30,cy-32,0,cx-20,cy-20,R*0.7);
+    hl.addColorStop(0,'rgba(255,255,255,0.09)');
+    hl.addColorStop(1,'transparent');
+    ctx.beginPath(); ctx.arc(cx,cy,R,0,Math.PI*2);
+    ctx.fillStyle=hl; ctx.fill();
+  }
+
+  // Returns [r,g,b, type] where type 0=ocean,1=land
+  function getSurfaceColor(u, v) {
+    // v: 0=south pole, 1=north pole
+    // u: 0..1 longitude
+
+    const lat = (v - 0.5) * 180; // -90..90
+    const lon = (u - 0.5) * 360; // -180..180
+
+    // Ice caps
+    if (lat > 72) {
+      const blend = Math.min(1, (lat-72)/12);
+      return mixColors([200,220,230],[240,248,255], blend, 1);
+    }
+    if (lat < -68) {
+      const blend = Math.min(1, (-68-lat)/10);
+      return mixColors([200,215,225],[240,248,255], blend, 1);
+    }
+
+    // Land detection using approximate continent shapes
+    if (isLand(lon, lat)) {
+      return getLandColor(lon, lat);
+    }
+
+    // Ocean
+    return getOceanColor(lat);
+  }
+
+  function isLand(lon, lat) {
+    // Eurasia
+    if (lon > -10 && lon < 70 && lat > 35 && lat < 72) return true;
+    if (lon > 70 && lon < 145 && lat > 15 && lat < 55) return true;
+    if (lon > -10 && lon < 40 && lat > 10 && lat < 38) return true;
+    // India
+    if (lon > 68 && lon < 88 && lat > 8 && lat < 35) return true;
+    // Southeast Asia
+    if (lon > 95 && lon < 125 && lat > 0 && lat < 28) return true;
+    // Japan
+    if (lon > 130 && lon < 145 && lat > 31 && lat < 45) return true;
+    // Africa
+    if (lon > -18 && lon < 52 && lat > -35 && lat < 37) return true;
+    // North America
+    if (lon > -140 && lon < -55 && lat > 25 && lat < 70) return true;
+    if (lon > -125 && lon < -60 && lat > 10 && lat < 30) return true;
+    // Greenland
+    if (lon > -55 && lon < -15 && lat > 60 && lat < 84) return true;
+    // South America
+    if (lon > -82 && lon < -35 && lat > -56 && lat < 12) return true;
+    // Australia
+    if (lon > 113 && lon < 154 && lat > -39 && lat < -10) return true;
+    // Antarctica partial
+    if (lat < -70) return true;
+    return false;
+  }
+
+  function getLandColor(lon, lat) {
+    // Desert zones (Sahara, Arabia, Australia center)
+    if ((lon > -18 && lon < 55 && lat > 10 && lat < 32) ||
+        (lon > 45 && lon < 65 && lat > 15 && lat < 30) ||
+        (lon > 115 && lon < 145 && lat > -32 && lat < -15)) {
+      return noiseColor([210,178,100],[190,155,80], lon, lat, 1);
+    }
+    // Tropical forest (Amazon, Congo, SE Asia)
+    if ((lon > -78 && lon < -45 && lat > -12 && lat < 5) ||
+        (lon > 10 && lon < 32 && lat > -5 && lat < 8) ||
+        (lon > 95 && lon < 125 && lat > -2 && lat < 18)) {
+      return noiseColor([34,100,34],[25,85,25], lon, lat, 1);
+    }
+    // Taiga / northern forest
+    if (lat > 52 && lat < 70) {
+      return noiseColor([50,100,55],[40,80,45], lon, lat, 1);
+    }
+    // Grassland / temperate
+    return noiseColor([85,140,60],[75,125,50], lon, lat, 1);
+  }
+
+  function noiseColor(c1, c2, lon, lat, type) {
+    const t = (Math.sin(lon*0.3)*Math.cos(lat*0.4) + 1) * 0.5;
+    return mixColors(c1, c2, t, type);
+  }
+
+  function getOceanColor(lat) {
+    // Deeper blue near equator, lighter near poles
+    const t = Math.abs(lat) / 90;
+    return mixColors([20, 80, 180], [60, 130, 210], t, 0);
+  }
+
+  function mixColors(c1, c2, t, type) {
+    return [
+      c1[0]*(1-t)+c2[0]*t,
+      c1[1]*(1-t)+c2[1]*t,
+      c1[2]*(1-t)+c2[2]*t,
+      type
+    ];
+  }
+
+  function loop() {
+    angle += 0.003;
+    drawEarth(angle);
+    requestAnimationFrame(loop);
+  }
+  loop();
+})();
+
+// ── SCROLL REVEAL ──
+(function() {
+  const cards = document.querySelectorAll('[data-reveal]');
+  const finale = document.getElementById('finale-text');
+  const heart = document.getElementById('heart-beat');
+
+  const obs = new IntersectionObserver(entries => {
+    entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); });
+  }, { threshold: 0.3 });
+
+  cards.forEach(c => obs.observe(c));
+
+  const finObs = new IntersectionObserver(entries => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        finale.classList.add('visible');
+        setTimeout(() => heart.classList.add('visible'), 900);
+      }
+    });
+  }, { threshold: 0.35 });
+
+  finObs.observe(finale);
+})();
+</script>
+</body>
+</html>
